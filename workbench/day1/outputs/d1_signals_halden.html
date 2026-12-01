@@ -1,0 +1,261 @@
+<title>Halden 바이어 위험 신호</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 신용심사 파일 — 판정 스트립 → 8유형 체크 그리드 → 일정표 → 압박 구조 막대 → 신호/안심 표 → 요약 */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#16202e; --muted:#5a6678; --line:#d9dee6;
+  --accent:#1f4e8c; --accent-soft:#e3ebf6;
+  --hi:#b42318; --hi-soft:#fde8e6; --mid:#a15c00; --mid-soft:#fdf0dc; --ok:#1f7a4d; --ok-soft:#e2f3ea; --na:#6b7280; --na-soft:#eceef1;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f141c; --surface:#171e29; --ink:#e6ebf2; --muted:#98a3b5; --line:#2a3443;
+  --accent:#7fa8e6; --accent-soft:#1c2a40;
+  --hi:#f2877c; --hi-soft:#3a1d1b; --mid:#e6ad5c; --mid-soft:#3a2b14; --ok:#6fcf9b; --ok-soft:#163327; --na:#9aa3b0; --na-soft:#232b36; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141c; --surface:#171e29; --ink:#e6ebf2; --muted:#98a3b5; --line:#2a3443;
+  --accent:#7fa8e6; --accent-soft:#1c2a40;
+  --hi:#f2877c; --hi-soft:#3a1d1b; --mid:#e6ad5c; --mid-soft:#3a2b14; --ok:#6fcf9b; --ok-soft:#163327; --na:#9aa3b0; --na-soft:#232b36; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(24px,4vw,34px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:19px;font-weight:700;display:flex;align-items:baseline;gap:10px}
+h2 .ref{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-weight:400}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.mono,td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+section{display:flex;flex-direction:column;gap:16px}
+.muted{color:var(--muted)}
+
+/* header */
+header{display:flex;flex-direction:column;gap:14px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:500}
+.notice{font-size:13px;background:var(--accent-soft);color:var(--ink);padding:10px 14px;border-radius:6px}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kpi{background:var(--surface);padding:16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .lab{font-size:12px;color:var(--muted)}
+.kpi .val{font-family:var(--f-mono);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
+.kpi .val.hi{color:var(--hi)}
+.kpi .sub{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* checklist grid */
+.checks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:880px){.checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:440px){.checks{grid-template-columns:1fr}}
+.check{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--sev);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.check .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.check .no{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.check h3{font-size:15px}
+.check p{font-size:13px;color:var(--muted)}
+.s-hi{--sev:var(--hi);--sev-soft:var(--hi-soft)} .s-mid{--sev:var(--mid);--sev-soft:var(--mid-soft)} .s-na{--sev:var(--na);--sev-soft:var(--na-soft)} .s-ok{--sev:var(--ok);--sev-soft:var(--ok-soft)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--sev-soft);color:var(--sev);white-space:nowrap}
+
+/* timeline */
+.tl{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;overflow-x:auto}
+.tl ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(9,minmax(104px,1fr));min-width:940px;position:relative}
+.tl ol::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:var(--line)}
+.tl li{position:relative;padding-top:26px;padding-right:10px;display:flex;flex-direction:column;gap:2px}
+.tl li::before{content:"";position:absolute;top:3px;left:0;width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid var(--sev)}
+.tl .d{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.tl .e{font-size:13px;line-height:1.45}
+.tl li.today::before{background:var(--accent);border-color:var(--accent)}
+.tl li.today .d{color:var(--accent);font-weight:500}
+.tl li.future .e{color:var(--muted)}
+
+/* pressure bars */
+.bars{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.bar-row{display:grid;grid-template-columns:170px minmax(0,1fr) 64px;gap:12px;align-items:center}
+@media (max-width:560px){.bar-row{grid-template-columns:1fr 56px}.bar-row .track{grid-column:1 / -1;order:3}}
+.bar-row .name{font-size:13px}
+.track{height:22px;background:var(--bg);border-radius:4px;position:relative;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.bar-row .v{font-family:var(--f-mono);font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+.scale{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--muted);margin-left:182px;margin-right:76px}
+@media (max-width:560px){.scale{margin:0}}
+.callout{font-size:14px;border-left:3px solid var(--hi);padding:4px 0 4px 12px}
+
+/* tables */
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters button{font:inherit;font-size:13px;padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}
+th{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.04em;background:var(--bg);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.sig{font-weight:500;width:22%}
+td.q{font-family:var(--f-mono);font-size:12.5px;line-height:1.55;color:var(--ink);width:48%}
+td.q::before{content:"“";color:var(--muted)} td.q::after{content:"”";color:var(--muted)}
+td.loc{font-family:var(--f-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+td.lim{font-size:13px;color:var(--muted)}
+
+/* summary */
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.summary ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;max-width:78ch}
+.summary li::marker{font-family:var(--f-mono);color:var(--accent);font-weight:500}
+.todo{font-size:13px;color:var(--muted)}
+footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Buyer Credit Review · 1일차 A-2</span>
+  <h1>Halden Industrial Supplies Ltd. 대금 지급 위험 신호</h1>
+  <div class="meta">
+    <span>대상 <b>FY2026 연차보고서</b> (2025-07-01 ~ 2026-06-30)</span>
+    <span>거래 전제 <b>60일 O/A 수출</b></span>
+    <span>관점 <b>수출기업 신용관리 분석가</b></span>
+    <span>작성일 <b>2026-11-30</b></span>
+  </div>
+  <p class="notice">가상 기업의 교육용 자료입니다. 이 페이지는 판단 근거를 정리할 뿐이며, 외상 선적 지속 여부는 담당자가 결정합니다.</p>
+</header>
+
+<section aria-label="핵심 수치">
+  <div class="kpis">
+    <div class="kpi"><span class="lab">순차입금 / EBITDA</span><span class="val hi">6.5배</span><span class="sub">약정 한도 3.0배 · 7.2 ÷ 1.1</span></div>
+    <div class="kpi"><span class="lab">당좌비율</span><span class="val hi">0.73배</span><span class="sub">전년 1.16배</span></div>
+    <div class="kpi"><span class="lab">매입채무 회전일수</span><span class="val hi">88일</span><span class="sub">전년 62일</span></div>
+    <div class="kpi"><span class="lab">현금 및 현금성자산</span><span class="val">£1.14m</span><span class="sub">전년 £2.86m</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>체크리스트 8개 유형</h2>
+  <div class="checks">
+    <div class="check s-hi"><div class="top"><span class="no">01</span><span class="pill">상</span></div><h3>계속기업 불확실성</h3><p>감사보고서와 주석 2에 중요한 불확실성 명시. 매출 −5%면 약정 재위반.</p></div>
+    <div class="check s-hi"><div class="top"><span class="no">02</span><span class="pill">상</span></div><h3>유동성 부족</h3><p>현금 £2.86m → £1.14m. 2026년 11월 최소 여유 £0.9m 전망.</p></div>
+    <div class="check s-hi"><div class="top"><span class="no">03</span><span class="pill">상</span></div><h3>차입 약정 위반</h3><p>3월 레버리지 약정 미달. 한도 축소·금리 인상 조건으로 면제.</p></div>
+    <div class="check s-hi"><div class="top"><span class="no">04</span><span class="pill">상</span></div><h3>차입 만기</h3><p>RCF 2027-03-31 만기, 갱신 조건 미합의. £8.4m 유동부채로 분류.</p></div>
+    <div class="check s-mid"><div class="top"><span class="no">05</span><span class="pill">중</span></div><h3>매출 감소·영업손실</h3><p>매출 −7.0%, 매출총이익률 23.0% → 20.4%, 영업손실 £0.9m.</p></div>
+    <div class="check s-na"><div class="top"><span class="no">06</span><span class="pill">명시되지 않음</span></div><h3>자본잠식</h3><p>순자산 £21.1m로 자본금의 10.6배. 순손실로 £1.77m 감소는 있음.</p></div>
+    <div class="check s-hi"><div class="top"><span class="no">07</span><span class="pill">상</span></div><h3>결제조건 변경</h3><p>공급사 60 → 90일, 매입 35%가 L/C → O/A 전환. 최대 고객은 90일.</p></div>
+    <div class="check s-na"><div class="top"><span class="no">08</span><span class="pill">명시되지 않음</span></div><h3>구조조정</h3><p>"decisive action on costs" 언급뿐. 관리비는 오히려 £11.87m → £12.31m.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>주요 일정 <span class="ref">오늘 = 2026-11-30</span></h2>
+  <div class="tl"><ol>
+    <li class="s-hi"><span class="d">2026-03-31</span><span class="e">레버리지 약정 미달</span></li>
+    <li class="s-mid"><span class="d">2026-05-12</span><span class="e">은행 조건부 면제</span></li>
+    <li class="s-na"><span class="d">2026-06-30</span><span class="e">FY2026 결산</span></li>
+    <li class="s-hi"><span class="d">2026-08-01</span><span class="e">공급망금융 한도 £10m → £3m</span></li>
+    <li class="s-ok"><span class="d">2026-09-05</span><span class="e">모회사 £4.0m 증자</span></li>
+    <li class="s-mid"><span class="d">2026-09-24</span><span class="e">감사보고서, 계속기업 강조</span></li>
+    <li class="today"><span class="d">2026-11 · 지금</span><span class="e">최소 여유자금 £0.9m 예상 시점</span></li>
+    <li class="s-hi future"><span class="d">2026-12-31</span><span class="e">최소 EBITDA £2.5m 시험</span></li>
+    <li class="s-hi future"><span class="d">2027-03-31</span><span class="e">RCF 만기</span></li>
+  </ol></div>
+  <p class="muted" style="font-size:13px">60일 O/A로 지금 선적하면 대금 만기는 2027년 1~2월로, 12월 약정 시험과 3월 차입 만기 사이에 놓입니다.</p>
+</section>
+
+<section>
+  <h2>공급사 신용에 기대는 구조 <span class="ref">주석 16 · 24 · £m</span></h2>
+  <div class="bars">
+    <div class="bar-row"><span class="name">공급망금융 이용액 (6월 말)</span><div class="track"><div class="fill" style="width:76%;background:var(--accent)"></div></div><span class="v">7.6</span></div>
+    <div class="bar-row"><span class="name">8월 이후 새 한도</span><div class="track"><div class="fill" style="width:30%;background:var(--muted)"></div></div><span class="v">3.0</span></div>
+    <div class="bar-row"><span class="name">한도 초과분 (7.6 − 3.0)</span><div class="track"><div class="fill" style="width:46%;background:var(--hi)"></div></div><span class="v">4.6</span></div>
+    <div class="bar-row"><span class="name">모회사 증자</span><div class="track"><div class="fill" style="width:40%;background:var(--ok)"></div></div><span class="v">4.0</span></div>
+    <div class="scale" aria-hidden="true"><span>0</span><span>2.5</span><span>5.0</span><span>7.5</span><span>10.0</span></div>
+    <p class="callout">증자 £4.0m로도 공급망금융 축소분 £4.6m를 다 메우지 못합니다(차이 £0.6m). 일부 공급사는 "early payment would be available under the programme"을 전제로 90일 조건에 동의했으므로, 조기지급이 막히면 결제조건 재협상 압력이 공급사 쪽으로 옵니다.</p>
+  </div>
+</section>
+
+<section>
+  <h2>위험 신호 <span class="ref">원문 인용 · 위치</span></h2>
+  <div class="filters" role="group" aria-label="심각도 필터">
+    <button type="button" id="f-all" data-f="all" aria-pressed="true">전체 17</button>
+    <button type="button" id="f-hi" data-f="hi" aria-pressed="false">상 11</button>
+    <button type="button" id="f-mid" data-f="mid" aria-pressed="false">중 6</button>
+  </div>
+  <div class="tbl"><table id="sig">
+    <thead><tr><th>신호</th><th>원문 인용</th><th>위치</th><th>심각도</th></tr></thead>
+    <tbody>
+      <tr class="s-hi" data-s="hi"><td class="sig">계속기업 중요한 불확실성 (감사인)</td><td class="q">these events or conditions, along with the other matters set out in note 2, indicate that a material uncertainty exists that may cast significant doubt on the Company's ability to continue as a going concern.</td><td class="loc">[H5] p.14</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">하방 시나리오에서 약정 재위반</td><td class="q">In a reasonably possible downside scenario, in which revenue is 5% below the base case, the Company would not meet the minimum EBITDA covenant at 31 December 2026 and would require a further waiver from the bank.</td><td class="loc">[H8] 주석 2, p.21</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">계속기업 전망이 공급사 결제조건 유지를 전제</td><td class="q">that current supplier payment terms are maintained</td><td class="loc">[H8] 주석 2, p.21</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">유동성 여유 극히 작음</td><td class="q">In the base case the Company operates within its facilities, with minimum headroom of £0.9 million in November 2026.</td><td class="loc">[H8] 주석 2, p.21</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">차입 약정 위반</td><td class="q">At the 31 March 2026 quarterly test date the Company did not meet its leverage covenant.</td><td class="loc">[H3] p.5</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">면제 조건: 한도 축소·금리 인상</td><td class="q">(i) the facility limit was reduced from £15.0 million to £11.0 million; (ii) the margin increased from 2.25% to 3.75% over SONIA</td><td class="loc">[H8] 주석 15, p.30</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">차입 만기 임박·갱신 미합의</td><td class="q">The facility expires on 31 March 2027. Discussions on a renewal have commenced, but no terms had been agreed at the date of approval of these financial statements.</td><td class="loc">[H8] 주석 15, p.30</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">공급망금융 한도 £10.0m → £3.0m</td><td class="q">the bank reduced the programme limit from £10.0 million to £3.0 million with effect from 1 August 2026.</td><td class="loc">[H8] 주석 16, p.31</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">공급사 장기 결제는 조기지급 가능 전제</td><td class="q">Certain suppliers agreed to extended payment terms on the basis that early payment would be available under the programme.</td><td class="loc">[H8] 주석 16, p.31</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">공급사 결제조건 연장·L/C → O/A 전환</td><td class="q">extending standard payment terms from 60 to 90 days from the bill of lading date and replacing documentary letters of credit with open account terms for suppliers representing approximately 35% of our purchases.</td><td class="loc">[H3] p.5</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-hi" data-s="hi"><td class="sig">매입채무 회전일수 급증</td><td class="q">Creditor days increased to 88 (2025: 62).</td><td class="loc">[H3] p.5</td><td><span class="pill">상</span></td></tr>
+      <tr class="s-mid" data-s="mid"><td class="sig">은행 담보가 전 자산에 설정 (무담보 채권자 후순위)</td><td class="q">is secured by a fixed and floating charge over all of the Company's assets.</td><td class="loc">[H8] 주석 15, p.30</td><td><span class="pill">중</span></td></tr>
+      <tr class="s-mid" data-s="mid"><td class="sig">영업현금흐름이 운전자본 조정에 의존</td><td class="q">Net cash generated from operating activities was £1.9 million (2025: £4.6 million), of which working capital initiatives contributed £4.4 million.</td><td class="loc">[H3] p.5</td><td><span class="pill">중</span></td></tr>
+      <tr class="s-mid" data-s="mid"><td class="sig">매출 감소·영업손실</td><td class="q">we reported an operating loss of £0.9 million (2025: operating profit of £3.5 million).</td><td class="loc">[H1] p.3</td><td><span class="pill">중</span></td></tr>
+      <tr class="s-mid" data-s="mid"><td class="sig">고객 집중도 상승</td><td class="q">Our largest customer accounted for 31% of revenue (2025: 24%) and our three largest customers for 52% (2025: 44%).</td><td class="loc">[H4] p.7</td><td><span class="pill">중</span></td></tr>
+      <tr class="s-mid" data-s="mid"><td class="sig">매출채권 연체 증가</td><td class="q">Trade receivables more than 60 days past due were £2.6 million (2025: £0.9 million).</td><td class="loc">[H8] 주석 13, p.28</td><td><span class="pill">중</span></td></tr>
+      <tr class="s-mid" data-s="mid"><td class="sig">최대 고객 결제조건 90일 연장</td><td class="q">mainly reflecting the move of our largest customer to 90-day payment terms from January 2026</td><td class="loc">[H3] p.5</td><td><span class="pill">중</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>안심 요소 <span class="ref">각 요소의 한계 포함</span></h2>
+  <div class="tbl"><table>
+    <thead><tr><th>안심 요소</th><th>원문 인용</th><th>위치</th><th>한계</th></tr></thead>
+    <tbody>
+      <tr><td class="sig">모회사 £4.0m 현금 증자</td><td class="q">Altmoor Holdings Ltd, the Company's parent company, subscribed £4.0 million in cash for 4,000,000 new ordinary shares of £1 each.</td><td class="loc">[H8] 주석 24, p.34</td><td class="lim">공급망금융 축소분 £4.6m에 못 미치고, 증자를 반영하고도 불확실성 판단 유지</td></tr>
+      <tr><td class="sig">감사의견 적정</td><td class="q">Our opinion is not modified in respect of this matter.</td><td class="loc">[H5] p.14</td><td class="lim">계속기업 강조사항은 그대로 남음</td></tr>
+      <tr><td class="sig">은행의 약정 위반 면제</td><td class="q">On 12 May 2026 the bank agreed to waive the covenant breach for the March and June 2026 test dates</td><td class="loc">[H3] p.5</td><td class="lim">한도 축소·금리 인상 조건부, 2026-12 재시험</td></tr>
+      <tr><td class="sig">매출채권 대부분 신용보험 부보</td><td class="q">91% of gross trade receivables (2025: 89%) were covered by trade credit insurance with Arcbridge Credit Insurance Ltd.</td><td class="loc">[H8] 주석 13, p.28</td><td class="lim">바이어가 받을 돈의 보험이며, 우리(수출자)의 대금은 보호하지 않음</td></tr>
+      <tr><td class="sig">대손 손실 낮은 수준</td><td class="q">impairment losses recognised on trade receivables were £0.1 million (2025: £0.1 million).</td><td class="loc">[H8] 주석 13, p.28</td><td class="lim">연체 £2.6m 증가 추세와 함께 봐야 함</td></tr>
+      <tr><td class="sig">기본 시나리오는 한도 내 운영</td><td class="q">In the base case the Company operates within its facilities</td><td class="loc">[H8] 주석 2, p.21</td><td class="lim">여유 £0.9m, 매출 −5%면 약정 미달</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>보조 수치 <span class="ref">scripts/d1_halden_ratios.py</span></h2>
+  <div class="tbl"><table>
+    <thead><tr><th>지표</th><th>계산식</th><th>FY2026</th><th>FY2025</th></tr></thead>
+    <tbody>
+      <tr><td>유동비율</td><td class="mono">40,500 ÷ 28,920</td><td class="num">1.40배</td><td class="num">2.37배</td></tr>
+      <tr><td>당좌비율</td><td class="mono">(40,500 − 19,450) ÷ 28,920</td><td class="num">0.73배</td><td class="num">1.16배</td></tr>
+      <tr><td>현금비율</td><td class="mono">1,140 ÷ 28,920</td><td class="num">3.9%</td><td class="num">17.4%</td></tr>
+      <tr><td>순차입금 / EBITDA</td><td class="mono">7.2 ÷ 1.1 (한도 3.0배)</td><td class="num">6.5배</td><td class="num">1.1배</td></tr>
+      <tr><td>최소 EBITDA 약정 대비 부족</td><td class="mono">2.5 − 1.1 (£m, 참고치)</td><td class="num">1.4</td><td class="num">–</td></tr>
+      <tr><td>RCF 잔여 한도</td><td class="mono">11.0 − 8.4 (£m)</td><td class="num">2.6</td><td class="num">–</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="font-size:13px">EBITDA 약정은 2026-12-31까지 12개월 기준이라 FY2026 실적과 기간이 다릅니다. 정확한 부족분은 확인 필요입니다.</p>
+</section>
+
+<section>
+  <h2>세 줄 요약</h2>
+  <div class="summary">
+    <ol>
+      <li><b>계속기업 불확실성, 약정 위반, 2027-03 차입 만기</b>가 겹쳐 있으며, 은행은 RCF 한도를 £15.0m → £11.0m, 공급망금융을 £10.0m → £3.0m로 줄여 이미 노출을 낮추고 있습니다.</li>
+      <li>이 회사는 <b>공급사 결제 연장(60 → 90일, L/C → O/A)으로 현금을 버티는 구조</b>이고, 계속기업 전망 자체가 "공급사 결제조건 유지"를 전제로 합니다. 우리 같은 공급사가 사실상 신용을 공여하는 위치입니다.</li>
+      <li>모회사 증자 £4.0m, 적정의견, 은행 면제는 단기 완충이지만 공급망금융 축소분(£4.6m)을 다 메우지 못합니다. 60일 O/A 지속 여부는 <b>수출보험 인수 가능성, 한도 축소, 결제조건 단축·보증 요구</b> 등을 놓고 담당자가 판단해야 합니다.</li>
+    </ol>
+    <p class="todo">확인 필요: 2026-07 이후 분기 실적 · RCF 갱신 협상 결과 · 당사에 대한 실제 지급 이력 · 수출보험 인수 한도</p>
+  </div>
+</section>
+
+<footer>원천: data/day1/reports/halden_fictional_annual_report.md · Markdown 원본: workbench/day1/outputs/d1_signals_halden.md · 모든 기업명은 가상입니다.</footer>
+</div>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.filters button');
+  var rows=document.querySelectorAll('#sig tbody tr');
+  btns.forEach(function(b){b.addEventListener('click',function(){
+    var f=b.getAttribute('data-f');
+    btns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    rows.forEach(function(r){r.hidden=!(f==='all'||r.getAttribute('data-s')===f)});
+  })});
+})();
+</script>
